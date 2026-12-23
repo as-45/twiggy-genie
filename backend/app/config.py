@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     llm_model: str = ""        # copy the exact model name from Google AI Studio
     app_env: str = "dev"       # "dev" on your laptop, "prod" on Render
     sim_speed: float = 3.0     # order simulator: 3 = three simulated minutes per real minute
+    # Public hostnames allowed to reach /mcp, comma-separated, no https:// and no path.
+    # Example on Render: twiggy-genie-u41t.onrender.com
+    mcp_allowed_hosts: str = ""
 
     @property
     def sqlalchemy_url(self) -> str:

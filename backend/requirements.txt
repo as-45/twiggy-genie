@@ -7,3 +7,5 @@ argon2-cffi>=23.1
 email-validator>=2.1
 pytest>=8.0
 httpx>=0.27
+
+mcp>=2.3,<3
