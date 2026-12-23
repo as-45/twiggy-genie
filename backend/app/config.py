@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""      # used from Phase 4
     llm_model: str = ""        # copy the exact model name from Google AI Studio
     app_env: str = "dev"       # "dev" on your laptop, "prod" on Render
+    sim_speed: float = 3.0     # order simulator: 3 = three simulated minutes per real minute
 
     @property
     def sqlalchemy_url(self) -> str:

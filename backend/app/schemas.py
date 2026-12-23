@@ -13,9 +13,11 @@ class ProfileIn(BaseModel):
     """Used by /api/eval/token and profile updates.
     Every field has a safe default, so a partial body never crashes."""
     diet: str = "veg"                    # the most restrictive diet is the safe default
-    allergens: list[str] | None = None
+    # validate_default=True: run the validators below even when the field is missing,
+    # so a missing value becomes [] or 500 instead of None.
+    allergens: list[str] | None = Field(default=None, validate_default=True)
     city: str = "Bengaluru"
-    budget: int | None = Field(default=None, ge=50, le=100_000)
+    budget: int | None = Field(default=None, ge=50, le=100_000, validate_default=True)
     address: str | None = Field(default=None, max_length=500)
 
     @field_validator("diet")

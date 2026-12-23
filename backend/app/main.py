@@ -1,12 +1,13 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app import models  # noqa: F401  (importing registers the tables)
-from app.api import auth_routes, eval_routes
+from app.api import auth_routes, commerce_routes, eval_routes
 from app.config import settings
 from app.db import Base, check_db, engine
+from app.services.errors import ServiceError, http_status
 
 
 @asynccontextmanager
@@ -16,9 +17,16 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Twiggy Genie API", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Twiggy Genie API", version="0.3.0", lifespan=lifespan)
 app.include_router(auth_routes.router)
 app.include_router(eval_routes.router)
+app.include_router(commerce_routes.router)
+
+
+@app.exception_handler(ServiceError)
+async def service_error_handler(request: Request, exc: ServiceError):
+    """A rule refusal becomes a clear JSON answer, never a crash."""
+    return JSONResponse(status_code=http_status(exc.code), content=exc.to_dict())
 
 
 @app.get("/")
