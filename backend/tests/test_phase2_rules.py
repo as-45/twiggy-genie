@@ -366,7 +366,7 @@ def test_brief_example_finds_valid_dishes(client, make_token):
 def test_unavailable_food_returns_empty_with_message(client, make_token):
     t = make_token(city="Pune")
     body = client.get("/api/restaurants", headers=bearer(t), params={"q": "paneer biryanis"}).json()
-    assert body["count"] == 0 and "Offer an alternative" in body["message"]
+    assert body["count"] == 0 and "not available in Pune" in body["message"]
 
 
 def test_commerce_routes_need_a_token(client):

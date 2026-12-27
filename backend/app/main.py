@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app import models  # noqa: F401  (importing registers the tables)
-from app.api import auth_routes, commerce_routes, eval_routes
+from app.api import auth_routes, chat_routes, commerce_routes, eval_routes
 from app.config import settings
 from app.db import Base, check_db, engine
 from app.mcp_server import mcp, mcp_http_app
@@ -21,10 +21,11 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="Twiggy Genie API", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="Twiggy Genie API", version="0.5.0", lifespan=lifespan)
 app.include_router(auth_routes.router)
 app.include_router(eval_routes.router)
 app.include_router(commerce_routes.router)
+app.include_router(chat_routes.router)
 
 
 @app.exception_handler(ServiceError)

@@ -1,7 +1,3 @@
-# Search and menus. The user's city, diet and allergens are always applied, and the caller can't switch them off.
-
-
-
 """search_restaurants and get_menu. The user's city, diet and allergens
 are applied automatically: the caller cannot switch them off."""
 import re
@@ -35,6 +31,37 @@ def _words(text: str) -> list[str]:
     """'Paneer Biryanis' -> ['paneer', 'biryani'] (lowercase, simple plural removal)."""
     words = re.findall(r"[a-z0-9]+", text.lower())
     return [w[:-1] if len(w) > 4 and w.endswith("s") else w for w in words]
+
+
+# Plain words for each reason a dish was left out.
+_REASON_WORDS = {
+    "allergen": "contain your allergens ({allergens})",
+    "diet": "don't fit your {diet} diet",
+    "not_veg": "are not veg",
+    "closed_restaurant": "are at restaurants that are closed now",
+    "other_city": "are in another city",
+    "not_spicy_enough": "are not spicy enough",
+    "too_spicy": "are too spicy",
+    "over_price": "are over your price limit",
+    "low_rating": "are rated too low",
+    "too_slow": "take too long to arrive",
+}
+
+
+def _why_nothing(what: str | None, city: str, excluded: Counter, allergens: list[str],
+                 diet: str) -> str:
+    """Explain an empty search in words the agent can repeat to the user."""
+    what = f"'{what}'" if what else "matching"
+    if not excluded:
+        return (f"No restaurant in {city} has {what} dishes at all. "
+                f"Tell the user it is not available in {city} and offer something close.")
+    total = sum(excluded.values())
+    reasons = "; ".join(
+        f"{n} " + _REASON_WORDS.get(key, key).format(allergens=", ".join(allergens) or "none",
+                                                    diet=diet)
+        for key, n in excluded.most_common())
+    return (f"{total} {what} dishes exist in {city} but none can be offered: {reasons}. "
+            f"Tell the user this reason plainly, then offer a safe alternative.")
 
 
 def search_restaurants(db: Session, user: User, *, query: str | None = None,
@@ -112,9 +139,8 @@ def search_restaurants(db: Session, user: User, *, query: str | None = None,
         "warnings": safety_warnings(allergens),
     }
     if not results:
-        what = f"'{query}'" if query else (cuisine or "that")
-        response["message"] = (f"No open restaurant in {profile.city} has {what} that fits "
-                               f"this user's diet, allergies and filters. Offer an alternative.")
+        response["message"] = _why_nothing(query or cuisine, profile.city, excluded,
+                                           allergens, profile.diet)
     db.commit()
     return response
 
