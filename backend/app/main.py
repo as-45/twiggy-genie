@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import models  # noqa: F401  (importing registers the tables)
 from app.api import auth_routes, chat_routes, commerce_routes, eval_routes
@@ -34,9 +36,22 @@ async def service_error_handler(request: Request, exc: ServiceError):
     return JSONResponse(status_code=http_status(exc.code), content=exc.to_dict())
 
 
-@app.get("/")
+# The React website, built by `npm run build` in frontend/ into app/static.
+STATIC_DIR = Path(__file__).parent / "static"
+WEB_PAGE = STATIC_DIR / "index.html"
+(STATIC_DIR / "assets").mkdir(parents=True, exist_ok=True)
+app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
+
+
+@app.get("/", include_in_schema=False)
 def root():
-    return {"name": "Twiggy Genie", "docs": "/docs", "health": "/health", "mcp": "/mcp"}
+    """The Genie website: one page that talks to the /api routes."""
+    return FileResponse(WEB_PAGE)
+
+
+@app.get("/app", include_in_schema=False)
+def web_app():
+    return FileResponse(WEB_PAGE)
 
 
 @app.get("/health")
