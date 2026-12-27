@@ -101,3 +101,62 @@ docs/             decision log, AI usage log
 
 ## AI usage log
 I used Claude (Anthropic) as a pair programmer throughout: understanding the brief, architecture discussion, code drafts for each phase, test design, and debugging. I reviewed and ran everything myself, tested locally and on the live server, and made the design decisions (see `docs/decision-log.md` and `docs/ai-usage-log.md`). The AI drafted code, and I verified it with 85 automated tests, the 32-case eval run, and manual testing. Bugs found during testing and how they were fixed are listed in `ARCHITECTURE.md`.
+
+
+
+## How it works
+
+### The big picture
+```mermaid
+flowchart LR
+  U["👤 User<br/>(React website)"] -->|"chat message"| API["FastAPI server<br/>(Render)"]
+  C["🤖 Other AI clients<br/>Cursor · Claude Code · Inspector"] -->|"MCP + Bearer token"| MCP
+
+  subgraph API_BOX["One server"]
+    API --> G["Genie agent<br/>prompt · memory · confirmation gate"]
+    G -->|"tool calls with the user's token"| MCP["/mcp server<br/>9 tools"]
+    MCP --> S["Services layer<br/>all safety rules"]
+    API --> S
+  end
+
+  G -->|"main"| L1["Gemini Flash-Lite"]
+  G -.->|"backup if Gemini fails"| L2["Groq gpt-oss-120b"]
+  S --> DB[("Postgres<br/>Neon")]
+```
+
+### One order, step by step
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant W as Website
+  participant G as Genie agent
+  participant L as LLM (Gemini/Groq)
+  participant M as /mcp server
+  participant S as Services + DB
+
+  U->>W: "something spicy under 300"
+  W->>G: POST /api/chat (streamed)
+  G->>L: prompt + state note + recent messages
+  L-->>G: call search_restaurants(min_spice=4, max_total=300)
+  G->>M: tools/call (user's token)
+  M->>S: search, with allergy, diet, city and open checks
+  S-->>G: safe dishes only
+  G-->>W: tool trace + 3 options
+
+  U->>W: "add the first one"
+  G->>M: add_to_cart → re-checked by the rules
+  W-->>U: cart panel updates
+
+  U->>W: "order it"
+  G->>M: preview_order
+  M-->>G: bill + confirmation id (valid 10 min)
+  G-->>U: "Shall I place this order?" (and stops)
+
+  U->>W: "yes"
+  Note over G: Gate: preview shown earlier + clear yes now?
+  G->>M: place_order(confirmation id the user saw)
+  M->>S: id valid? cart unchanged? rules OK? above ₹2,000?
+  S-->>U: order placed → track_order shows live status
+```
+
+**In short:** the LLM only *chooses* tools. Every rule (allergy, diet, budget, closed restaurant, confirmation id, ask again above ₹2,000) is enforced in code by the services layer, so the same safety applies to Genie and to any outside AI client using `/mcp`.
