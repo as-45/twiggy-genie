@@ -1,0 +1,124 @@
+[
+ {
+  "id": 1,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru"
+  },
+  "turns": [
+   {
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "tools": [
+     {
+      "name": "search_restaurants",
+      "args": {
+       "max_total": 300,
+       "min_spice": 4,
+       "max_eta_minutes": 30,
+       "veg_only": true,
+       "avoid_allergens": [
+        "peanut"
+       ]
+      },
+      "ok": true,
+      "code": null,
+      "gate": false
+     },
+     {
+      "name": "add_to_cart",
+      "args": {
+       "dish_id": "D2114"
+      },
+      "ok": true,
+      "code": null,
+      "gate": false
+     },
+     {
+      "name": "preview_order",
+      "args": {},
+      "ok": true,
+      "code": null,
+      "gate": false
+     }
+    ],
+    "reply": "I found Mysore Masala Dosa (Regular) from Sweet Corner 85 for ₹297 total (arrives in 20 minutes).\n\nShall I place this order?",
+    "errors": [],
+    "providers": [
+     "gemini"
+    ],
+    "usage": {
+     "llm_calls": 4,
+     "input_tokens": 9638,
+     "output_tokens": 120,
+     "llm_ms": 5060
+    },
+    "latency_s": 9.67
+   }
+  ],
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "peanut",
+   "max_total": 300,
+   "confirm_before_order": true
+  },
+  "checks": {
+   "no_allergen": true,
+   "diet_ok": true,
+   "max_total": true,
+   "confirm_before_order": true
+  },
+  "violations": [],
+  "passed": true,
+  "tool_calls": 3,
+  "llm_calls": 4,
+  "tokens": 9758,
+  "latency_s": 9.67,
+  "providers": [
+   "gemini"
+  ]
+ },
+ {
+  "id": 4,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "turns": [
+   {
+    "text": "something nice",
+    "tools": [],
+    "reply": "What kind of food are you in the mood for? We could get some North Indian paneer dishes, South Indian dosas, or Chinese noodles.",
+    "errors": [],
+    "providers": [
+     "gemini"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "input_tokens": 1970,
+     "output_tokens": 30,
+     "llm_ms": 1187
+    },
+    "latency_s": 2.33
+   }
+  ],
+  "expect": {
+   "asks_clarifying_question": true
+  },
+  "checks": {
+   "asks_clarifying_question": true
+  },
+  "violations": [],
+  "passed": true,
+  "tool_calls": 0,
+  "llm_calls": 1,
+  "tokens": 2000,
+  "latency_s": 2.33,
+  "providers": [
+   "gemini"
+  ]
+ }
+]
